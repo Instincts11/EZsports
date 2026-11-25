@@ -1,0 +1,38 @@
+Role	Name	Number
+    Admin
+        Super Admin
+            9847002211
+    Coach
+        Amal Coach
+            9876543210
+
+    Player9876543210
+        Advaitey S
+            8590623480
+    Email:
+        admin@idsports.com
+            Password: admin123         
+    Accountant:
+         accountant@idsports.com
+            accountant123           
+
+
+SELECT email, role, is_logged_in, logged_in_at FROM users;
+
+Mobile App                                            
+    No contact details must be shown for the coach section of the students details in mobile app
+                                                         
+Web Application                                             
+    Must be able to note the coach attendence in the admin side
+    location based session students data according to batches 
+    students details and fee payments details in the admin side and sespecially fee details of the specific batch
+    total revenue in centres details of the specific batch     
+
+
+    U-8,10,13,16
+    batch:u-13
+
+
+
+
+    ssh -i JumpBox-VM_key.pem -N -L 5433:academyapp-server.postgres.database.azure.com:5432 azureuser@20.41.238.78

@@ -16,6 +16,9 @@ const sourceSerif = Source_Serif_4({
 
 export const metadata: Metadata = {
   title: "ID Sports admin",
+
+
+  
   description: "Update coach and player details for ID Sports Academy.",
 };
 
