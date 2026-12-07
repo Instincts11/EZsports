@@ -174,7 +174,7 @@ class _PlayerDetailsScreenState extends ConsumerState<PlayerDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final PlayerProfileModel profile = ref.watch(playerDraftProvider);
+    ref.watch(playerDraftProvider);
 
     return Scaffold(
       backgroundColor: AppColors.playerBackground,
@@ -197,11 +197,6 @@ class _PlayerDetailsScreenState extends ConsumerState<PlayerDetailsScreen> {
                   padding: EdgeInsets.only(left: 12, bottom: 18),
                   child: Text('These details are stored on your account.', style: AppTextStyles.muted),
                 ),
-                if (profile.otpVerifiedAt != null)
-                  const Padding(
-                    padding: EdgeInsets.only(left: 12, bottom: 12),
-                    child: Text('Signup OTP verified', style: AppTextStyles.muted),
-                  ),
                 const _SectionLabel('Player'),
                 DetailField(label: 'First name', controller: _firstName, accent: AppColors.playerAccent),
                 DetailField(label: 'Last name', controller: _lastName, accent: AppColors.playerAccent),

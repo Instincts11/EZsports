@@ -51,7 +51,7 @@ def get_current_user(
         if user.is_logged_in:
             user.is_logged_in = False
             db.commit()
-        raise UnauthorizedError("You are signed out. Sign in again with an OTP.")
+        raise UnauthorizedError("You are signed out. Sign in again with your email and password.")
 
     current = CurrentUser(user=user, role=user.role)
 

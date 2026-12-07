@@ -242,7 +242,6 @@ class StudentResponse(ORMModel):
     bill_due_date: date | None = None
     bill_status: BillStatus | None = None
     attendance_marks: list[StudentAttendanceBrief] = []
-    otp_verified_at: datetime | None = None
 
 
 class PlayerSignupRequest(BaseModel):
@@ -263,28 +262,6 @@ class PlayerSignupRequest(BaseModel):
     jersey: str | None = None
     blood_group: str | None = None
     allergies: str | None = None
-
-
-class OtpRequestResponse(BaseModel):
-    message: str
-    mobile: str
-    expires_in_seconds: int
-    otp: str | None = None
-    access_token: str | None = None
-    role: UserRole | None = None
-
-
-class OtpVerifyRequest(BaseModel):
-    mobile: str
-    otp: str
-
-
-class MobileRequest(BaseModel):
-    mobile: str
-
-
-class EmailRequest(BaseModel):
-    email: EmailStr
 
 
 class BatchCreate(BaseModel):

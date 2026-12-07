@@ -3,7 +3,6 @@ import 'package:ezsports/core/widgets/coach_shell.dart';
 import 'package:ezsports/core/widgets/player_shell.dart';
 import 'package:ezsports/features/attendance/presentation/screens/student_attendance_screen.dart';
 import 'package:ezsports/features/auth/presentation/screens/login_screen.dart';
-import 'package:ezsports/features/auth/presentation/screens/otp_verify_screen.dart';
 import 'package:ezsports/features/auth/presentation/screens/player_signup_screen.dart';
 import 'package:ezsports/features/classes/presentation/screens/classes_screen.dart';
 import 'package:ezsports/features/fees/presentation/screens/accountant_home_screen.dart';
@@ -34,7 +33,7 @@ final class AppRouter {
       final String? role = AuthSession.roleSync;
       final bool loggedIn = role != null && role.isNotEmpty;
       final String path = state.uri.path;
-      final bool publicPage = path == '/login' || path == '/signup' || path.startsWith('/signup/');
+      final bool publicPage = path == '/login' || path == '/signup';
       if (!loggedIn && !publicPage) {
         return '/login';
       }
@@ -43,6 +42,9 @@ final class AppRouter {
         if (home != '/login') {
           return home;
         }
+      }
+      if (loggedIn && !publicPage && !AuthSession.allows(role, path)) {
+        return AuthSession.homeFor(role);
       }
       if (loggedIn) {
         AuthSession.rememberPath(path);
@@ -61,20 +63,6 @@ final class AppRouter {
       GoRoute(
         path: '/signup',
         builder: (BuildContext context, GoRouterState state) => const PlayerSignupScreen(),
-      ),
-      GoRoute(
-        path: '/signup/otp',
-        builder: (BuildContext context, GoRouterState state) {
-          final Object? extra = state.extra;
-          final Map<String, String> data = extra is Map<String, String>
-              ? extra
-              : <String, String>{};
-          return OtpVerifyScreen(
-            mobile: data['mobile'] ?? '',
-            purpose: data['purpose'] ?? 'signup',
-            testCode: data['testCode'] ?? '',
-          );
-        },
       ),
       StatefulShellRoute.indexedStack(
         builder: (BuildContext context, GoRouterState state, StatefulNavigationShell navigationShell) {

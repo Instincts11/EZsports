@@ -28,10 +28,7 @@ If `flutter` is not recognized, this checkout includes a local SDK that is not c
 
 Open PowerShell in the project root (`ezsports`, the folder that contains `pubspec.yaml`).
 
-```powershell
-flutter pub get
-flutter run -d chrome
-```
+
 
 With the local SDK:
 
@@ -44,11 +41,11 @@ Wait until the terminal prints a localhost URL and Chrome opens the login screen
 
 On that screen:
 
-1. **Email sign-in** sends a password to that email. Type the password from the message, then enter the academy. **Mobile sign-in** takes the mobile number and opens the matching coach or player home.
-2. **Signup** collects player details, sends a one-time OTP, then creates the account and stores all signup data in the API database. Later logins use that email or mobile with the password (no OTP).
-3. Seeded coach login: `coach@idsports.com` or `9876543210`, password `coach123`.
+1. **Sign in** with email and password. The API returns a JWT, which the app stores and sends as `Authorization: Bearer <token>` on every request. Coaches, players and accountants each open their own home, and the API checks the role in the token on each route.
+2. **Signup** collects player details with an email and password, creates the account, and signs the player in. There is no OTP.
+3. Seeded coach login: `coach@idsports.com`, password `coach123`.
 
-Start the API in a second terminal before player signup or login. The OTP is texted to the mobile number. Type that message into the squares. Set `SMS_PROVIDER=twilio` and the Twilio values in `backend/.env` before a code can be sent.
+Start the API in a second terminal before player signup or login.
 
 While `flutter run` is active:
 

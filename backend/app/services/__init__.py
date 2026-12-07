@@ -49,22 +49,12 @@ def _candidates_for_identifier(db: Session, identifier: str) -> list[User]:
 
 
 def authenticate(db: Session, payload: LoginRequest) -> TokenResponse:
-    from app.services.signup_service import consume_emailed_password
-
     candidates = _candidates_for_identifier(db, payload.identifier)
     matched = [
         user
         for user in candidates
         if user.is_active and verify_password(payload.password, user.password_hash)
     ]
-    if not matched:
-        matched = [
-            user
-            for user in candidates
-            if user.is_active
-            and user.role in _APP_ROLES
-            and consume_emailed_password(db, user, payload.password)
-        ]
     if len(matched) > 1:
         raise UnauthorizedError("This number matches more than one account. Sign in with email.")
     if len(matched) != 1:

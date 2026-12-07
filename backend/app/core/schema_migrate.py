@@ -32,7 +32,6 @@ def ensure_runtime_schema() -> None:
         ("jersey", "jersey VARCHAR(20)"),
         ("blood_group", "blood_group VARCHAR(20)"),
         ("allergies", "allergies TEXT"),
-        ("otp_verified_at", "otp_verified_at DATETIME"),
         ("created_at", "created_at DATETIME"),
     )
     for column, ddl in student_columns:
@@ -59,6 +58,18 @@ def ensure_runtime_schema() -> None:
     _add_column_if_missing("coaches", "headline", "headline VARCHAR(255)")
     _add_column_if_missing("students", "coach_note", "coach_note VARCHAR(500)")
     _ensure_bill_parties()
+    _drop_otp_storage()
+
+
+def _drop_otp_storage() -> None:
+    """Sign-in is email and password only, so OTP codes and the OTP timestamp are no longer kept."""
+    inspector = inspect(engine)
+    tables = inspector.get_table_names()
+    with engine.begin() as connection:
+        if "otp_codes" in tables:
+            connection.execute(text("DROP TABLE otp_codes"))
+        if "students" in tables and "otp_verified_at" in {col["name"] for col in inspector.get_columns("students")}:
+            connection.execute(text("ALTER TABLE students DROP COLUMN otp_verified_at"))
 
 
 def _ensure_bill_parties() -> None:

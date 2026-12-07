@@ -1,4 +1,3 @@
-from datetime import datetime, timezone
 
 from fastapi import status
 from sqlalchemy import func
@@ -249,7 +248,6 @@ def create_student(db: Session, current: CurrentUser, payload: StudentCreate) ->
         allergies=_blank(payload.allergies),
         coach_note=_blank(payload.coach_note),
         fee_status=BillStatus.PAID,
-        otp_verified_at=datetime.now(timezone.utc) if user is not None else None,
     )
     db.add(student)
     db.commit()
@@ -296,7 +294,6 @@ def update_student(db: Session, student_id: int, payload: StudentUpdate) -> Stud
             raise AppError(status.HTTP_400_BAD_REQUEST, "Email and password are both required to create a sign-in")
         user = create_login_user(db, email.lower().strip(), password, UserRole.PLAYER)
         student.user_id = user.user_id
-        student.otp_verified_at = datetime.now(timezone.utc)
         email = None
     elif password is not None:
         if student.user is None:

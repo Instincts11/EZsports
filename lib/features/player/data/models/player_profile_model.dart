@@ -21,7 +21,6 @@ class PlayerProfileModel {
     this.coachNote,
     this.photoUrl,
     this.feeStatus,
-    this.otpVerifiedAt,
   });
 
   final int studentId;
@@ -45,7 +44,6 @@ class PlayerProfileModel {
   final String? coachNote;
   final String? photoUrl;
   final String? feeStatus;
-  final String? otpVerifiedAt;
 
   factory PlayerProfileModel.fromJson(Map<String, dynamic> json) {
     return PlayerProfileModel(
@@ -70,7 +68,6 @@ class PlayerProfileModel {
       coachNote: json['coach_note'] as String?,
       photoUrl: json['photo_url'] as String?,
       feeStatus: json['fee_status'] as String?,
-      otpVerifiedAt: json['otp_verified_at']?.toString(),
     );
   }
 
@@ -115,7 +112,6 @@ class PlayerProfileModel {
       coachNote: coachNote ?? this.coachNote,
       photoUrl: photoUrl,
       feeStatus: feeStatus,
-      otpVerifiedAt: otpVerifiedAt,
     );
   }
 

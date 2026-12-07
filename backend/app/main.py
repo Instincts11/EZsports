@@ -19,10 +19,10 @@ app = FastAPI(
     version="1.0.0",
     description=(
         "ID Sports academy API for Super Admin, Accountant, Coach, and Player workflows. "
-        "All routes are under `/api/v1`. Players sign up once with OTP via "
-        "`POST /api/v1/auth/signup/request-otp` then `POST /api/v1/auth/signup/verify-otp`. "
-        "Coaches and players sign in with `POST /api/v1/auth/login/request-otp` then "
-        "`POST /api/v1/auth/login/verify-otp`, which sets `is_logged_in` to true until midnight India time. "
+        "All routes are under `/api/v1`. Players create an account with email and password via "
+        "`POST /api/v1/auth/signup`. Everyone signs in with email and password via `POST /api/v1/auth/login`, "
+        "which returns a JWT. Send it as `Authorization: Bearer <access_token>`; each route checks the role "
+        "in it. Coach and player sessions last until midnight India time. "
         "`POST /api/v1/auth/logout` sets it back to false."
     ),
 )
