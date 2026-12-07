@@ -7,82 +7,37 @@ from app.core.exceptions import AppError
 from app.core.security import hash_password, verify_password
 from app.schemas import (
     ChangePasswordRequest,
-    EmailRequest,
     LoginRequest,
     MeResponse,
     MessageResponse,
-    MobileRequest,
-    OtpRequestResponse,
-    OtpVerifyRequest,
     PlayerSignupRequest,
     TokenResponse,
 )
 from app.services import authenticate, get_me
 from app.services.session_service import end_session
-from app.services.signup_service import (
-    request_login_otp,
-    request_signup_otp,
-    send_login_password,
-    verify_login_otp,
-    verify_signup_otp,
-)
+from app.services.signup_service import signup_player
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    summary="Sign in with email and password",
+)
 def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
+    """Checks the password and returns a JWT. Send it as `Authorization: Bearer <access_token>`."""
     return authenticate(db, payload)
 
 
 @router.post(
-    "/login/send-password",
-    response_model=MessageResponse,
-    summary="Email a sign-in password",
-)
-def login_send_password(payload: EmailRequest, db: Session = Depends(get_db)) -> MessageResponse:
-    """Sends a password to the coach or player email. It is typed in from that message."""
-    return send_login_password(db, payload)
-
-
-@router.post(
-    "/signup/request-otp",
-    response_model=OtpRequestResponse,
-    summary="Request one-time signup OTP",
-)
-def signup_request_otp(payload: PlayerSignupRequest, db: Session = Depends(get_db)) -> OtpRequestResponse:
-    """Stores signup details temporarily and issues a one-time OTP for initial registration."""
-    return request_signup_otp(db, payload)
-
-
-@router.post(
-    "/signup/verify-otp",
+    "/signup",
     response_model=TokenResponse,
-    summary="Verify signup OTP and create player account",
+    summary="Create a player account with email and password",
 )
-def signup_verify_otp(payload: OtpVerifyRequest, db: Session = Depends(get_db)) -> TokenResponse:
-    """Consumes the OTP once, persists all signup data, and returns a login token."""
-    return verify_signup_otp(db, payload)
-
-
-@router.post(
-    "/login/request-otp",
-    response_model=OtpRequestResponse,
-    summary="Send a login OTP for a coach or player mobile",
-)
-def login_request_otp(payload: MobileRequest, db: Session = Depends(get_db)) -> OtpRequestResponse:
-    """Finds the coach or player for this mobile and issues a one-time code."""
-    return request_login_otp(db, payload)
-
-
-@router.post(
-    "/login/verify-otp",
-    response_model=TokenResponse,
-    summary="Verify login OTP and authorize coach or player",
-)
-def login_verify_otp(payload: OtpVerifyRequest, db: Session = Depends(get_db)) -> TokenResponse:
-    """Consumes the OTP and returns a token for the matching coach or player."""
-    return verify_login_otp(db, payload)
+def signup(payload: PlayerSignupRequest, db: Session = Depends(get_db)) -> TokenResponse:
+    """Creates the player account and returns a login token. Later sign-ins use email and password."""
+    return signup_player(db, payload)
 
 
 @router.get(
@@ -101,7 +56,7 @@ def me(current: CurrentUser = Depends(get_current_user), db: Session = Depends(g
     summary="Sign out and set is_logged_in to false",
 )
 def logout(current: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)) -> MessageResponse:
-    """Coach and player tokens stop working until the next OTP sign-in."""
+    """Coach and player tokens stop working until they sign in again with email and password."""
     end_session(db, current.user)
     return MessageResponse(message="Signed out")
 

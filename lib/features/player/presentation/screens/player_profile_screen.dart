@@ -4,7 +4,6 @@ import 'package:ezsports/core/constants/app_icons.dart';
 import 'package:ezsports/core/constants/app_sizes.dart';
 import 'package:ezsports/core/constants/app_text_styles.dart';
 import 'package:ezsports/core/network/api_error.dart';
-import 'package:ezsports/core/utils/api_time.dart';
 import 'package:ezsports/core/widgets/cream_card.dart';
 import 'package:ezsports/core/widgets/notification_prefs_sheet.dart';
 import 'package:ezsports/features/auth/data/auth_repository.dart';
@@ -172,11 +171,6 @@ String _show(String? value) {
   return value;
 }
 
-String _verifiedOn(String? value) {
-  final DateTime? date = parseApiDate(value);
-  return date == null ? 'Verified' : 'Verified ${formatApiDate(value)} ${date.year}';
-}
-
 class _InfoTab extends StatelessWidget {
   const _InfoTab({required this.profile});
 
@@ -211,10 +205,6 @@ class _InfoTab extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 4, bottom: 8),
                 child: Text(profile.coachNote!.trim(), style: const TextStyle(color: AppColors.playerCream, fontWeight: FontWeight.w600)),
               ),
-            ],
-            if (profile.otpVerifiedAt != null) ...<Widget>[
-              const _Heading('Account'),
-              _InfoRow('Signup OTP', _verifiedOn(profile.otpVerifiedAt)),
             ],
             const _Heading('Settings'),
             _ChevronLine('Notifications', onTap: () => showPlayerNotifications(context)),

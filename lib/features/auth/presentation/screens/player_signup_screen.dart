@@ -1,13 +1,10 @@
 import 'package:dio/dio.dart';
+import 'package:ezsports/core/auth/auth_session.dart';
 import 'package:ezsports/core/constants/app_colors.dart';
-import 'package:ezsports/core/constants/app_icons.dart';
-import 'package:ezsports/core/constants/app_sizes.dart';
 import 'package:ezsports/core/constants/app_strings.dart';
-import 'package:ezsports/core/constants/app_text_styles.dart';
-import 'package:ezsports/core/widgets/app_button.dart';
-import 'package:ezsports/core/widgets/coach_search_field.dart';
-import 'package:ezsports/core/widgets/detail_field.dart';
-import 'package:ezsports/features/auth/data/models/otp_request_model.dart';
+import 'package:ezsports/features/auth/data/models/user_model.dart';
+import 'package:ezsports/features/auth/presentation/widgets/auth_widgets.dart';
+import 'package:ezsports/features/auth/presentation/widgets/dob_picker.dart';
 import 'package:ezsports/features/auth/providers/auth_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,108 +17,204 @@ class PlayerSignupScreen extends ConsumerStatefulWidget {
   ConsumerState<PlayerSignupScreen> createState() => _PlayerSignupScreenState();
 }
 
+class _Step {
+  const _Step(this.title, this.subtitle, this.icon);
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+}
+
+const List<_Step> _steps = <_Step>[
+  _Step('Your account', 'The email and password you will sign in with.', Icons.lock_outline_rounded),
+  _Step('About the player', 'So coaches know who is joining the squad.', Icons.sports_soccer_rounded),
+  _Step('Guardian & health', 'Who to call, and anything the coach should know.', Icons.health_and_safety_outlined),
+];
+
+const List<String> _months = <String>['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
 class _PlayerSignupScreenState extends ConsumerState<PlayerSignupScreen> {
+  static const Color _accent = AppColors.playerAccent;
+  static const Color _fill = AppColors.playerCardAlt;
+
   final TextEditingController _email = TextEditingController();
   final TextEditingController _password = TextEditingController();
+  final TextEditingController _confirmPassword = TextEditingController();
   final TextEditingController _firstName = TextEditingController();
   final TextEditingController _lastName = TextEditingController();
   final TextEditingController _dob = TextEditingController();
-  final TextEditingController _gender = TextEditingController();
   final TextEditingController _mobile = TextEditingController();
-  final TextEditingController _emergency = TextEditingController();
   final TextEditingController _guardian = TextEditingController();
   final TextEditingController _guardianMobile = TextEditingController();
-  final TextEditingController _position = TextEditingController();
-  final TextEditingController _foot = TextEditingController();
-  final TextEditingController _school = TextEditingController();
-  final TextEditingController _schoolClass = TextEditingController();
-  final TextEditingController _jersey = TextEditingController();
-  final TextEditingController _blood = TextEditingController();
+  final TextEditingController _emergency = TextEditingController();
   final TextEditingController _allergies = TextEditingController();
+  String? _gender;
+  DateTime? _dobDate;
+  String? _blood;
+
+  int _step = 0;
   bool _loading = false;
+  String? _error;
+
+  late final List<TextEditingController> _controllers = <TextEditingController>[
+    _email,
+    _password,
+    _confirmPassword,
+    _firstName,
+    _lastName,
+    _dob,
+    _mobile,
+    _guardian,
+    _guardianMobile,
+    _emergency,
+    _allergies,
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    for (final TextEditingController controller in _controllers) {
+      controller.addListener(_clearError);
+    }
+  }
+
+  /// The error goes away as soon as the user changes anything.
+  void _clearError() {
+    if (_error != null && !_loading) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
-    for (final TextEditingController controller in <TextEditingController>[
-      _email,
-      _password,
-      _firstName,
-      _lastName,
-      _dob,
-      _gender,
-      _mobile,
-      _emergency,
-      _guardian,
-      _guardianMobile,
-      _position,
-      _foot,
-      _school,
-      _schoolClass,
-      _jersey,
-      _blood,
-      _allergies,
-    ]) {
+    for (final TextEditingController controller in _controllers) {
       controller.dispose();
     }
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    if (_email.text.trim().isEmpty ||
-        _password.text.trim().isEmpty ||
-        _firstName.text.trim().isEmpty ||
-        _mobile.text.trim().isEmpty ||
-        _guardian.text.trim().isEmpty ||
-        _guardianMobile.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Fill email, password, player name, mobile, and guardian contact.')),
-      );
+  /// The problem with the current step, or null when it can move on.
+  String? _problem() {
+    switch (_step) {
+      case 0:
+        if (!_email.text.trim().contains('@')) {
+          return 'Enter a valid email address.';
+        }
+        if (_password.text.trim().length < 6) {
+          return 'Password must be at least 6 characters.';
+        }
+        if (_password.text.trim() != _confirmPassword.text.trim()) {
+          return 'Passwords do not match.';
+        }
+        return null;
+      case 1:
+        if (_firstName.text.trim().isEmpty) {
+          return "Enter the player's first name.";
+        }
+        if (!isPhoneNumber(_mobile.text)) {
+          return 'Player mobile must be exactly 10 digits.';
+        }
+        return null;
+      default:
+        if (_guardian.text.trim().isEmpty) {
+          return "Enter the guardian's name.";
+        }
+        if (!isPhoneNumber(_guardianMobile.text)) {
+          return "Guardian mobile must be exactly 10 digits.";
+        }
+        if (_emergency.text.trim().isNotEmpty && !isPhoneNumber(_emergency.text)) {
+          return 'Emergency contact must be exactly 10 digits, or leave it empty.';
+        }
+        return null;
+    }
+  }
+
+  void _next() {
+    final String? problem = _problem();
+    if (problem != null) {
+      setState(() => _error = problem);
       return;
     }
+    FocusScope.of(context).unfocus();
+    if (_step < _steps.length - 1) {
+      setState(() {
+        _step += 1;
+        _error = null;
+      });
+      return;
+    }
+    _submit();
+  }
 
-    setState(() => _loading = true);
+  void _back() {
+    if (_step == 0) {
+      context.go('/login');
+      return;
+    }
+    setState(() {
+      _step -= 1;
+      _error = null;
+    });
+  }
+
+  Future<void> _pickDob() async {
+    FocusScope.of(context).unfocus();
+    final DateTime? picked = await showDobPicker(context, initial: _dobDate);
+    if (picked != null) {
+      _dobDate = picked;
+      _dob.text = '${picked.day} ${_months[picked.month - 1]} ${picked.year}';
+    }
+  }
+
+  String? _text(TextEditingController controller) {
+    final String value = controller.text.trim();
+    return value.isEmpty ? null : value;
+  }
+
+  Future<void> _submit() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
-      final OtpRequestModel result = await ref.read(authRepositoryProvider).requestSignupOtp(
+      final UserModel user = await ref.read(authRepositoryProvider).signup(
         <String, dynamic>{
           'email': _email.text.trim(),
           'password': _password.text.trim(),
           'first_name': _firstName.text.trim(),
           'last_name': _lastName.text.trim(),
-          'dob': _dob.text.trim().isEmpty ? null : _dob.text.trim(),
-          'gender': _gender.text.trim().isEmpty ? null : _gender.text.trim(),
+          'dob': _text(_dob),
+          'gender': _gender,
           'mobile': _mobile.text.trim(),
-          'emergency_contact': _emergency.text.trim().isEmpty ? null : _emergency.text.trim(),
+          'emergency_contact': _text(_emergency),
           'guardian_name': _guardian.text.trim(),
           'guardian_mobile': _guardianMobile.text.trim(),
-          'position': _position.text.trim().isEmpty ? null : _position.text.trim(),
-          'preferred_foot': _foot.text.trim().isEmpty ? null : _foot.text.trim(),
-          'school': _school.text.trim().isEmpty ? null : _school.text.trim(),
-          'school_class': _schoolClass.text.trim().isEmpty ? null : _schoolClass.text.trim(),
-          'jersey': _jersey.text.trim().isEmpty ? null : _jersey.text.trim(),
-          'blood_group': _blood.text.trim().isEmpty ? null : _blood.text.trim(),
-          'allergies': _allergies.text.trim().isEmpty ? null : _allergies.text.trim(),
+          'blood_group': _blood,
+          'allergies': _text(_allergies),
         },
       );
-      if (!mounted) {
-        return;
-      }
-      context.push(
-        '/signup/otp',
-        extra: <String, String>{
-          'mobile': result.mobile,
-          'testCode': result.otp ?? '',
-        },
-      );
-    } on DioException catch (error) {
-      final Object? detail = error.response?.data is Map<String, dynamic>
-          ? (error.response!.data as Map<String, dynamic>)['detail']
-          : null;
+      await AuthSession.save(token: user.accessToken, role: user.role);
       if (!mounted) {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(detail?.toString() ?? 'Could not send OTP. Is the API running?')),
+        const SnackBar(content: Text('Welcome to the academy! Your account is ready.')),
       );
+      context.go('/player/home');
+    } on DioException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      final String message = apiErrorMessage(error, 'Could not create the account. Check your connection and try again.');
+      setState(() {
+        _error = message;
+        // An email or mobile that is already taken is fixed on an earlier step.
+        if (message.contains('email')) {
+          _step = 0;
+        } else if (message.contains('mobile is already')) {
+          _step = 1;
+        }
+      });
     } finally {
       if (mounted) {
         setState(() => _loading = false);
@@ -129,84 +222,289 @@ class _PlayerSignupScreenState extends ConsumerState<PlayerSignupScreen> {
     }
   }
 
+  List<Widget> _fields() {
+    switch (_step) {
+      case 0:
+        return <Widget>[
+          AuthField(
+            label: AppStrings.email,
+            hint: 'you@example.com',
+            controller: _email,
+            icon: Icons.mail_outline_rounded,
+            accent: _accent,
+            fill: _fill,
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const <String>[AutofillHints.email],
+          ),
+          AuthField(
+            label: AppStrings.password,
+            hint: 'At least 6 characters',
+            controller: _password,
+            icon: Icons.lock_outline_rounded,
+            accent: _accent,
+            fill: _fill,
+            password: true,
+            autofillHints: const <String>[AutofillHints.newPassword],
+          ),
+          AuthField(
+            label: AppStrings.confirmPassword,
+            hint: 'Type it again',
+            controller: _confirmPassword,
+            icon: Icons.lock_reset_rounded,
+            accent: _accent,
+            fill: _fill,
+            password: true,
+            textInputAction: TextInputAction.done,
+            autofillHints: const <String>[AutofillHints.newPassword],
+            onSubmitted: (_) => _next(),
+          ),
+        ];
+      case 1:
+        return <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: AuthField(
+                  label: 'First name *',
+                  controller: _firstName,
+                  icon: Icons.person_outline_rounded,
+                  accent: _accent,
+                  fill: _fill,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: AuthField(
+                  label: 'Last name',
+                  controller: _lastName,
+                  icon: Icons.badge_outlined,
+                  accent: _accent,
+                  fill: _fill,
+                ),
+              ),
+            ],
+          ),
+          AuthField(
+            label: 'Date of birth',
+            hint: 'Tap to choose',
+            controller: _dob,
+            icon: Icons.cake_outlined,
+            accent: _accent,
+            fill: _fill,
+            readOnly: true,
+            onTap: _pickDob,
+          ),
+          AuthChoices(
+            label: 'Gender',
+            options: const <String>['Male', 'Female', 'Other'],
+            value: _gender,
+            accent: _accent,
+            onChanged: (String? value) => setState(() => _gender = value),
+          ),
+          AuthField(
+            label: 'Player mobile *',
+            hint: '10-digit number',
+            controller: _mobile,
+            icon: Icons.phone_iphone_rounded,
+            accent: _accent,
+            fill: _fill,
+            keyboardType: TextInputType.phone,
+          ),
+        ];
+      default:
+        return <Widget>[
+          AuthField(
+            label: 'Guardian name *',
+            controller: _guardian,
+            icon: Icons.family_restroom_rounded,
+            accent: _accent,
+            fill: _fill,
+          ),
+          AuthField(
+            label: 'Guardian mobile *',
+            hint: '10-digit number',
+            controller: _guardianMobile,
+            icon: Icons.phone_outlined,
+            accent: _accent,
+            fill: _fill,
+            keyboardType: TextInputType.phone,
+          ),
+          AuthField(
+            label: 'Emergency contact',
+            hint: 'Optional',
+            controller: _emergency,
+            icon: Icons.emergency_outlined,
+            accent: _accent,
+            fill: _fill,
+            keyboardType: TextInputType.phone,
+          ),
+          AuthChoices(
+            label: 'Blood group',
+            options: const <String>['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'],
+            value: _blood,
+            accent: _accent,
+            onChanged: (String? value) => setState(() => _blood = value),
+          ),
+          AuthField(
+            label: 'Allergies or medical notes',
+            hint: 'Optional',
+            controller: _allergies,
+            icon: Icons.medical_information_outlined,
+            accent: _accent,
+            fill: _fill,
+            maxLines: 3,
+            textInputAction: TextInputAction.newline,
+            keyboardType: TextInputType.multiline,
+          ),
+        ];
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.playerBackground,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppSizes.screenPadding, 8, AppSizes.screenPadding, 28),
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                IconButton(
-                  onPressed: () => context.go('/login'),
-                  icon: const Icon(AppIcons.back, color: AppColors.playerAccent),
+    final _Step step = _steps[_step];
+    final bool last = _step == _steps.length - 1;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, Object? result) {
+        if (!didPop && !_loading) {
+          _back();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.playerBackground,
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 20, 0),
+                child: Row(
+                  children: <Widget>[
+                    IconButton(
+                      tooltip: _step == 0 ? 'Back to sign in' : 'Previous step',
+                      onPressed: _loading ? null : _back,
+                      icon: const Icon(Icons.arrow_back_rounded, color: AppColors.playerCream),
+                    ),
+                    const Spacer(),
+                    Text(
+                      'STEP ${_step + 1} OF ${_steps.length}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.4,
+                        color: _accent,
+                      ),
+                    ),
+                  ],
                 ),
-                const Expanded(
-                  child: Text(AppStrings.playerSignUpTitle, style: AppTextStyles.pageTitle),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                child: Row(
+                  children: List<Widget>.generate(_steps.length, (int index) {
+                    return Expanded(
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        height: 5,
+                        margin: EdgeInsets.only(left: index == 0 ? 0 : 6),
+                        decoration: BoxDecoration(
+                          color: index <= _step ? _accent : AppColors.playerCardAlt,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                    );
+                  }),
                 ),
-              ],
-            ),
-            const Padding(
-              padding: EdgeInsets.only(left: 12, bottom: 18),
-              child: Text(AppStrings.playerSignUpSubtitle, style: AppTextStyles.muted),
-            ),
-            CoachSearchField(hint: AppStrings.email, controller: _email, showSearchIcon: false),
-            const SizedBox(height: 12),
-            CoachSearchField(
-              hint: AppStrings.password,
-              controller: _password,
-              showSearchIcon: false,
-              obscureText: true,
-            ),
-            const SizedBox(height: 18),
-            DetailField(label: AppStrings.firstName, controller: _firstName, accent: AppColors.playerAccent),
-            DetailField(label: AppStrings.lastName, controller: _lastName, accent: AppColors.playerAccent),
-            DetailField(label: AppStrings.dob, controller: _dob, accent: AppColors.playerAccent),
-            DetailField(label: AppStrings.gender, controller: _gender, accent: AppColors.playerAccent),
-            DetailField(
-              label: AppStrings.mobile,
-              controller: _mobile,
-              accent: AppColors.playerAccent,
-              keyboardType: TextInputType.phone,
-            ),
-            DetailField(
-              label: AppStrings.emergency,
-              controller: _emergency,
-              accent: AppColors.playerAccent,
-              keyboardType: TextInputType.phone,
-            ),
-            DetailField(label: AppStrings.guardianName, controller: _guardian, accent: AppColors.playerAccent),
-            DetailField(
-              label: AppStrings.guardianMobile,
-              controller: _guardianMobile,
-              accent: AppColors.playerAccent,
-              keyboardType: TextInputType.phone,
-            ),
-            DetailField(label: 'Position', controller: _position, accent: AppColors.playerAccent),
-            DetailField(label: 'Preferred foot', controller: _foot, accent: AppColors.playerAccent),
-            DetailField(label: 'School', controller: _school, accent: AppColors.playerAccent),
-            DetailField(label: 'Class', controller: _schoolClass, accent: AppColors.playerAccent),
-            DetailField(
-              label: 'Jersey',
-              controller: _jersey,
-              accent: AppColors.playerAccent,
-              keyboardType: TextInputType.number,
-            ),
-            DetailField(label: 'Blood group', controller: _blood, accent: AppColors.playerAccent),
-            DetailField(label: 'Allergies', controller: _allergies, accent: AppColors.playerAccent, maxLines: 2),
-            const SizedBox(height: 12),
-            AppButton(
-              label: _loading ? 'Sending…' : AppStrings.sendOtp,
-              backgroundColor: AppColors.playerAccent,
-              onPressed: () {
-                if (!_loading) {
-                  _submit();
-                }
-              },
-            ),
-          ],
+              ),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  child: ListView(
+                    key: ValueKey<int>(_step),
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: _accent.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(step.icon, color: _accent),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Text(
+                              step.title,
+                              style: const TextStyle(
+                                fontFamily: 'serif',
+                                fontSize: 26,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.playerCream,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(step.subtitle, style: const TextStyle(fontSize: 14, color: AppColors.playerMuted, height: 1.35)),
+                      const SizedBox(height: 24),
+                      ..._fields(),
+                    ],
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                decoration: const BoxDecoration(
+                  color: AppColors.playerBackground,
+                  border: Border(top: BorderSide(color: AppColors.playerCardAlt)),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    if (_error != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Row(
+                          children: <Widget>[
+                            const Icon(Icons.error_outline_rounded, size: 18, color: AppColors.playerCoral),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _error!,
+                                style: const TextStyle(color: AppColors.playerCoral, fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    AuthButton(
+                      label: last ? AppStrings.createAccount : 'Continue',
+                      icon: last ? Icons.check_rounded : Icons.arrow_forward_rounded,
+                      loading: _loading,
+                      color: _accent,
+                      foreground: AppColors.playerBackground,
+                      onPressed: _next,
+                    ),
+                    if (_step == 0)
+                      TextButton(
+                        onPressed: _loading ? null : () => context.go('/login'),
+                        child: const Text(
+                          AppStrings.haveAccount,
+                          style: TextStyle(fontWeight: FontWeight.w700, color: _accent),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
