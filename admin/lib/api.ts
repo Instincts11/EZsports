@@ -1,8 +1,10 @@
 import { clearToken, getToken } from "@/lib/session";
 
-const apiBase =
-  process.env.NEXT_PUBLIC_API_BASE_URL ??
-  "https://d36e52t32go2u3.cloudfront.net";
+// Requests add "/api/v1" themselves, so a base given as ".../api" or with a
+// trailing slash is trimmed to the bare origin rather than doubling the path.
+const apiBase = (
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://d36e52t32go2u3.cloudfront.net"
+).replace(/\/+$/, "").replace(/\/api$/, "");
 
 export class ApiError extends Error {
   status: number;
