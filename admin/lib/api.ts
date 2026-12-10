@@ -2,7 +2,7 @@ import { clearToken, getToken } from "@/lib/session";
 
 const apiBase =
   process.env.NEXT_PUBLIC_API_BASE_URL ??
-  "https://academyapp-ddfwe3asf7dyhqgn.southindia-01.azurewebsites.net";
+  "https://d36e52t32go2u3.cloudfront.net";
 
 export class ApiError extends Error {
   status: number;

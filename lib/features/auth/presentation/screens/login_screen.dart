@@ -81,116 +81,141 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       backgroundColor: AppColors.background,
       // The page fills the screen exactly, so it stays still. It only scrolls when
       // the keyboard leaves too little room, and never bounces or stretches.
-      body: ScrollConfiguration(
-        behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
-        child: CustomScrollView(
-          physics: const ClampingScrollPhysics(),
-          slivers: <Widget>[
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  // The photo takes whatever height the form leaves, but never less than 150.
-                  Expanded(
-                    child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 150), child: const _Hero()),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
-                    color: AppColors.background,
-                    child: AutofillGroup(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          const Text(
-                            'Welcome Back',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 32,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textOnDark,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Enter your credential to login',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 14, color: AppColors.textMuted),
-                          ),
-                          const SizedBox(height: 28),
-                          _PillField(
-                            hint: 'Username',
-                            icon: Icons.person_rounded,
-                            controller: _emailController,
-                            keyboardType: TextInputType.emailAddress,
-                            autofillHints: const <String>[AutofillHints.username, AutofillHints.email],
-                          ),
-                          const SizedBox(height: 12),
-                          _PillField(
-                            hint: 'Password',
-                            icon: Icons.password_rounded,
-                            controller: _passwordController,
-                            obscure: true,
-                            textInputAction: TextInputAction.done,
-                            autofillHints: const <String>[AutofillHints.password],
-                            onSubmitted: (_) => _login(),
-                          ),
-                          const SizedBox(height: 12),
-                          if (_error != null) _ErrorBanner(message: _error!),
-                          SizedBox(
-                            height: 52,
-                            child: ElevatedButton(
-                              onPressed: _loading ? null : _login,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primary,
-                                foregroundColor: AppColors.onPrimary,
-                                disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.6),
-                                elevation: 6,
-                                shadowColor: AppColors.primary.withValues(alpha: 0.45),
-                                shape: const StadiumBorder(),
-                              ),
-                              child: _loading
-                                  ? const SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.onPrimary),
-                                    )
-                                  : const Text('Login', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          Center(
-                            child: TextButton(
-                              onPressed: _loading ? null : () => _showForgotPassword(context),
-                              child: const Text(
-                                'Forgot password?',
-                                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary),
+      body: Stack(
+        children: <Widget>[
+          const Positioned.fill(child: _FieldBackdrop()),
+          SafeArea(
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
+              child: CustomScrollView(
+                physics: const ClampingScrollPhysics(),
+                slivers: <Widget>[
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+                      child: AutofillGroup(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            const _BrandRow(),
+                            const Spacer(),
+                            const SizedBox(height: 32),
+                            const Text(
+                              'SIGN IN',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 2.4,
+                                color: AppColors.primary,
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: <Widget>[
-                              const Text('Dont have an account?', style: TextStyle(color: AppColors.textOnDark)),
-                              TextButton(
-                                onPressed: _loading ? null : () => context.go('/signup'),
-                                child: const Text(
-                                  'Sign Up',
-                                  style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary),
+                            const SizedBox(height: 10),
+                            // One line on every phone: it shrinks a little rather than wrap.
+                            const FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                'Welcome back to the pitch.',
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 26,
+                                  height: 1.1,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.textOnDark,
                                 ),
                               ),
-                            ],
-                          ),
-                        ],
+                            ),
+                            const SizedBox(height: 10),
+                            const Text(
+                              'Use your email or registered mobile number.',
+                              style: TextStyle(fontSize: 14, color: AppColors.textMuted),
+                            ),
+                            const SizedBox(height: 32),
+                            _LabeledField(
+                              label: 'Email or mobile',
+                              hint: 'you@example.com',
+                              controller: _emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              autofillHints: const <String>[AutofillHints.username, AutofillHints.email],
+                            ),
+                            const SizedBox(height: 18),
+                            _LabeledField(
+                              label: 'Password',
+                              hint: 'Your password',
+                              controller: _passwordController,
+                              password: true,
+                              textInputAction: TextInputAction.done,
+                              autofillHints: const <String>[AutofillHints.password],
+                              onSubmitted: (_) => _login(),
+                            ),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: _loading ? null : () => _showForgotPassword(context),
+                                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
+                                child: const Text(
+                                  'Forgot password?',
+                                  style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            if (_error != null) _ErrorBanner(message: _error!),
+                            SizedBox(
+                              height: 56,
+                              child: ElevatedButton(
+                                onPressed: _loading ? null : _login,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                  foregroundColor: AppColors.onPrimary,
+                                  disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.6),
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                ),
+                                child: _loading
+                                    ? const SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.onPrimary),
+                                      )
+                                    : const Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: <Widget>[
+                                          Text('Sign in', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                                          SizedBox(width: 10),
+                                          Icon(Icons.arrow_forward_rounded, size: 20),
+                                        ],
+                                      ),
+                              ),
+                            ),
+                            const Spacer(),
+                            const SizedBox(height: 28),
+                            const Divider(color: AppColors.navBorder, height: 1),
+                            const SizedBox(height: 12),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: <Widget>[
+                                const Text('New to the academy?', style: TextStyle(color: AppColors.textMuted)),
+                                TextButton(
+                                  onPressed: _loading ? null : () => context.go('/signup'),
+                                  child: const Text(
+                                    'Create an account',
+                                    style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -243,123 +268,155 @@ void _showForgotPassword(BuildContext context) {
   );
 }
 
-/// A rounded login field with the icon inside and the hint as its only label.
-class _PillField extends StatelessWidget {
-  const _PillField({
+/// The academy's mark and name, shown at the top of the page.
+class _BrandRow extends StatelessWidget {
+  const _BrandRow();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        const BrandMark(),
+        const SizedBox(width: 12),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Text(
+              AppStrings.loginTitle,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.6,
+                color: AppColors.textOnDark,
+              ),
+            ),
+            Text(
+              AppStrings.academyName.toUpperCase(),
+              style: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.8,
+                color: AppColors.textMuted,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// A field with its label above it. A password field gets a show/hide button.
+class _LabeledField extends StatefulWidget {
+  const _LabeledField({
+    required this.label,
     required this.hint,
-    required this.icon,
     required this.controller,
-    this.obscure = false,
+    this.password = false,
     this.keyboardType,
     this.textInputAction = TextInputAction.next,
     this.autofillHints,
     this.onSubmitted,
   });
 
+  final String label;
   final String hint;
-  final IconData icon;
   final TextEditingController controller;
-  final bool obscure;
+  final bool password;
   final TextInputType? keyboardType;
   final TextInputAction textInputAction;
   final Iterable<String>? autofillHints;
   final ValueChanged<String>? onSubmitted;
 
   @override
+  State<_LabeledField> createState() => _LabeledFieldState();
+}
+
+class _LabeledFieldState extends State<_LabeledField> {
+  bool _hidden = true;
+
+  @override
   Widget build(BuildContext context) {
-    final OutlineInputBorder shape = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(18),
-      borderSide: BorderSide.none,
-    );
-    return TextField(
-      controller: controller,
-      obscureText: obscure,
-      keyboardType: keyboardType,
-      textInputAction: textInputAction,
-      autofillHints: autofillHints,
-      onSubmitted: onSubmitted,
-      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: AppColors.textOnDark),
-      cursorColor: AppColors.primary,
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(fontSize: 16, color: AppColors.textMuted),
-        prefixIcon: Padding(
-          padding: const EdgeInsets.only(left: 12, right: 4),
-          child: Icon(icon, size: 22, color: AppColors.textMuted),
+    OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: color, width: width),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          widget.label,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textOnDark),
         ),
-        filled: true,
-        fillColor: AppColors.searchField,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-        border: shape,
-        enabledBorder: shape,
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+        const SizedBox(height: 8),
+        TextField(
+          controller: widget.controller,
+          obscureText: widget.password && _hidden,
+          keyboardType: widget.keyboardType,
+          textInputAction: widget.textInputAction,
+          autofillHints: widget.autofillHints,
+          onSubmitted: widget.onSubmitted,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: AppColors.textOnDark),
+          cursorColor: AppColors.primary,
+          decoration: InputDecoration(
+            hintText: widget.hint,
+            hintStyle: TextStyle(fontSize: 15, color: AppColors.textMuted.withValues(alpha: 0.7)),
+            filled: true,
+            fillColor: AppColors.backgroundAlt,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+            suffixIcon: widget.password
+                ? IconButton(
+                    onPressed: () => setState(() => _hidden = !_hidden),
+                    tooltip: _hidden ? 'Show password' : 'Hide password',
+                    icon: Icon(
+                      _hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                      size: 21,
+                      color: AppColors.textMuted,
+                    ),
+                  )
+                : null,
+            border: border(AppColors.navBorder, 1),
+            enabledBorder: border(AppColors.navBorder, 1),
+            focusedBorder: border(AppColors.primary, 1.4),
+          ),
         ),
-      ),
+      ],
     );
   }
 }
 
-class _Hero extends StatelessWidget {
-  const _Hero();
+/// The football field photo behind the page, darkest on the left so the text
+/// stays readable, and darker towards the bottom where the form sits.
+class _FieldBackdrop extends StatelessWidget {
+  const _FieldBackdrop();
 
   @override
   Widget build(BuildContext context) {
     return Stack(
+      fit: StackFit.expand,
       children: <Widget>[
-        Positioned.fill(child: Image.asset('assets/images/football-field-lights.jpg', fit: BoxFit.cover)),
-        const Positioned.fill(
-            child: DecoratedBox(
+        Image.asset(
+          'assets/images/football-field-lights.jpg',
+          fit: BoxFit.cover,
+          alignment: const Alignment(0.3, 0),
+        ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: <Color>[Color(0xF712110F), Color(0xCC12110F), Color(0x6612110F)],
+              stops: <double>[0, 0.45, 1],
+            ),
+          ),
+        ),
+        const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: <Color>[Color(0x6612110F), Color(0x3312110F), Color(0xF212110F)],
-              stops: <double>[0, 0.5, 1],
-            ),
-          ),
-        )),
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 16, 22, 44),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                const BrandMark(),
-                const Spacer(),
-                const Text(
-                  AppStrings.loginTitle,
-                  style: TextStyle(
-                    fontSize: 34,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 2,
-                    color: AppColors.textOnDark,
-                  ),
-                ),
-                Text(
-                  AppStrings.academyName.toUpperCase(),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 2.2,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        // The rounded top of the form panel, drawn over the bottom of the photo.
-        const Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: 28,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              colors: <Color>[Color(0x0012110F), Color(0x0012110F), Color(0xE612110F)],
+              stops: <double>[0, 0.45, 1],
             ),
           ),
         ),
